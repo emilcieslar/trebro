@@ -8,12 +8,20 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "import-images": "node scripts/import-wix-images.mjs"
+    "deploy": "astro build && cf deploy ./dist",
+    "deploy:preview": "astro build && cf previews deploy ./dist"
   },
   "dependencies": {
     "@fontsource/dancing-script": "5.3.0",
     "@fontsource/poppins": "5.3.0",
+    "@sanity/client": "8.17.0",
+    "@sanity/image-url": "2.2.0",
     "astro": "7.4.12",
+    "astro-portabletext": "1.0.1",
     "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@portabletext/types": "4.0.3",
+    "cf": "1.0.0-rc.6"
   }
 }

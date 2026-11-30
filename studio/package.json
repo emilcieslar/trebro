@@ -1,0 +1,25 @@
+{
+  "name": "trebro-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "deploy": "sanity deploy",
+    "schema:deploy": "sanity schemas deploy"
+  },
+  "dependencies": {
+    "@sanity/icons": "5.4.0",
+    "@sanity/locale-cs-cz": "1.1.36",
+    "@sanity/vision": "6.23.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "6.23.0",
+    "styled-components": "6.6.0"
+  },
+  "devDependencies": {
+    "@portabletext/block-tools": "6.0.7",
+    "jsdom": "31.0.1"
+  }
+}

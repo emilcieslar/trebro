@@ -1,14 +1,25 @@
 ---
-import { Image } from 'astro:assets';
-import { intro } from '../../data/home';
+import { PortableText } from 'astro-portabletext';
+import type { PortableTextBlock } from '@portabletext/types';
+import SanityImage from '../ui/SanityImage.astro';
+import type { SanityImage as Img } from '../../lib/sanity';
+
+interface Props {
+  badge?: Img;
+  text?: PortableTextBlock[];
+}
+
+const { badge, text } = Astro.props;
 ---
 
 <section class="intro">
   <div class="container">
-    <Image class="intro__badge" src={intro.badge} alt={intro.badgeAlt} width={143} densities={[1, 2]} />
-    <div class="intro__text">
-      {intro.paragraphs.map((p) => <p set:html={p} />)}
-    </div>
+    {badge && <SanityImage class="intro__badge" image={badge} widths={[92, 143, 184, 286]} sizes="(max-width: 767px) 92px, 143px" />}
+    {text && (
+      <div class="intro__text">
+        <PortableText value={text} />
+      </div>
+    )}
   </div>
 </section>
 

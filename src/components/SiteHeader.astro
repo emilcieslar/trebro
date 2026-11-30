@@ -1,7 +1,9 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/images/brand/logo-trebro.png';
-import { nav } from '../data/site';
+import { getSiteSettings } from '../lib/sanity';
+
+const { navigation: nav } = await getSiteSettings();
 
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
 const isActive = (href?: string) => href === path;

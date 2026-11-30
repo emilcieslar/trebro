@@ -1,0 +1,36 @@
+---
+import SanityImage from '../ui/SanityImage.astro';
+import type { SanityImage as Img } from '../../lib/sanity';
+
+interface Props {
+  node: { images?: Img[] };
+}
+
+const images = Astro.props.node.images ?? [];
+---
+
+<ul class="rt-gallery">
+  {
+    images.map((image) => (
+      <li>
+        <SanityImage image={image} aspect={1} widths={[240, 360, 480, 720]} sizes="(max-width: 767px) 50vw, 260px" />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .rt-gallery {
+    clear: both;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 40%), 1fr));
+    gap: 12px;
+    list-style: none;
+    padding: 0 !important;
+  }
+
+  .rt-gallery :global(img) {
+    width: 100%;
+    height: auto;
+  }
+</style>

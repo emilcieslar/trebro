@@ -6,13 +6,16 @@ import Gallery from '../components/home/Gallery.astro';
 import About from '../components/home/About.astro';
 import ArticleCarousel from '../components/home/ArticleCarousel.astro';
 import Testimonials from '../components/home/Testimonials.astro';
+import { getHomePage } from '../lib/sanity';
+
+const home = await getHomePage();
 ---
 
-<BaseLayout>
-  <Hero />
-  <Intro />
-  <Gallery />
-  <About />
-  <ArticleCarousel />
-  <Testimonials />
+<BaseLayout seo={home.seo} image={home.heroImage}>
+  <Hero image={home.heroImage} headline={home.heroHeadline} />
+  <Intro badge={home.certificationBadge} text={home.intro} />
+  {home.gallery.length > 0 && <Gallery images={home.gallery} />}
+  {home.about && <About text={home.about} />}
+  {home.featuredArticles.length > 0 && <ArticleCarousel heading={home.articlesHeading} items={home.featuredArticles} />}
+  {home.testimonials.length > 0 && <Testimonials items={home.testimonials} />}
 </BaseLayout>

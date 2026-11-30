@@ -2,15 +2,23 @@
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
-import { site } from '../data/site';
+import { getSiteSettings, urlFor, type Seo, type SanityImage } from '../lib/sanity';
 
 interface Props {
+  /** Page title; the site title is used on its own when omitted. */
   title?: string;
-  description?: string;
-  ogImage?: string;
+  seo?: Seo;
+  /** Share image fallback when the page has no SEO image. */
+  image?: SanityImage;
 }
 
-const { title = site.title, description = site.description, ogImage } = Astro.props;
+const settings = await getSiteSettings();
+const siteName = 'Trebro';
+const { seo } = Astro.props;
+const title = seo?.title || (Astro.props.title ? `${Astro.props.title} | ${siteName}` : settings.title);
+const description = seo?.description || settings.description;
+const shareImage = seo?.image ?? Astro.props.image ?? settings.shareImage;
+const ogImage = shareImage && urlFor(shareImage).width(1200).height(630).fit('crop').url();
 const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), Astro.site);
 ---
 
@@ -20,16 +28,16 @@ const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/i
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={description} />
+    {description && <meta name="description" content={description} />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.png" type="image/png" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={site.name} />
+    <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    {description && <meta property="og:description" content={description} />}
     <meta property="og:url" content={canonical} />
-    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site)} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
