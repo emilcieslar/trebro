@@ -1,0 +1,50 @@
+---
+import { Image } from 'astro:assets';
+import { intro } from '../../data/home';
+---
+
+<section class="intro">
+  <div class="container">
+    <Image class="intro__badge" src={intro.badge} alt={intro.badgeAlt} width={143} densities={[1, 2]} />
+    <div class="intro__text">
+      {intro.paragraphs.map((p) => <p set:html={p} />)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .intro {
+    background: var(--c-mist);
+    padding: 33px 0 21px;
+    text-align: center;
+  }
+
+  .intro__badge {
+    width: 143px;
+    height: auto;
+    margin: 0 auto 26px;
+  }
+
+  .intro__text {
+    display: grid;
+    gap: 26px;
+    line-height: 26px;
+  }
+
+  @media (max-width: 767px) {
+    .intro {
+      padding-top: 16px;
+      font-size: 15px;
+    }
+
+    .intro__badge {
+      width: 92px;
+      margin-bottom: 12px;
+    }
+
+    .intro__text {
+      line-height: 1.55;
+      gap: 18px;
+    }
+  }
+</style>
