@@ -26,3 +26,8 @@ Icon?
 node_modules/
 dist/
 .astro/
+
+# Cloudflare (cf CLI build output, local state)
+.cloudflare/
+.wrangler/
+.dev.vars*
