@@ -1,0 +1,129 @@
+---
+// Renders Sanity rich text (articles, pages): text blocks, floated figures, galleries and callouts.
+import { PortableText } from 'astro-portabletext';
+import type { PortableTextBlock } from '@portabletext/types';
+import Figure from './Figure.astro';
+import FigureRow from './FigureRow.astro';
+import FloatSection from './FloatSection.astro';
+import Gallery from './Gallery.astro';
+import Callout from './Callout.astro';
+import Link from './Link.astro';
+import type { Figure as FigureType } from '../../lib/sanity';
+
+interface Props {
+  value: PortableTextBlock[];
+  class?: string;
+}
+
+const { value, class: className } = Astro.props;
+
+// Two side images directly after each other (left + right, no text between) form a row,
+// e.g. "before → after" photos. A single side image takes the text after it (up to the next
+// image or box, headings included) into a float section, like the image + text groups on the Wix site.
+type Section =
+  | { _type: 'figureRow'; _key: string; figures: FigureType[] }
+  | { _type: 'floatSection'; _key: string; figure: FigureType; blocks: PortableTextBlock[] };
+type Node = PortableTextBlock | FigureType | Section;
+const isSideFigure = (n: any): n is FigureType => n?._type === 'figure' && (n.placement === 'left' || n.placement === 'right');
+const isFlowText = (n: any) => n?._type === 'block';
+const nodes: Node[] = [];
+for (let i = 0; i < value.length; i++) {
+  const n = value[i] as Node;
+  if (isSideFigure(n) && isSideFigure(value[i + 1])) {
+    const figures: FigureType[] = [];
+    while (isSideFigure(value[i])) figures.push(value[i++] as unknown as FigureType);
+    i--;
+    nodes.push({ _type: 'figureRow', _key: figures[0]._key, figures });
+  } else if (isSideFigure(n)) {
+    const blocks: PortableTextBlock[] = [];
+    while (isFlowText(value[i + 1])) blocks.push(value[++i]);
+    nodes.push({ _type: 'floatSection', _key: n._key, figure: n, blocks });
+  } else {
+    nodes.push(n);
+  }
+}
+
+const components = {
+  type: { figure: Figure, figureRow: FigureRow, floatSection: FloatSection, gallery: Gallery, callout: Callout },
+  mark: { link: Link },
+};
+---
+
+<div class:list={['rich-text', className]}>
+  <PortableText value={nodes as any} components={components} />
+</div>
+
+<style>
+  .rich-text {
+    display: flow-root; /* contain floated figures */
+    text-align: justify;
+    hyphens: auto;
+    line-height: 1.75;
+  }
+
+  .rich-text > :global(* + *) {
+    margin-top: 1.4em;
+  }
+
+  .rich-text :global(strong) {
+    font-weight: 400;
+  }
+
+  /* a top-level heading starts a new section below any floated image */
+  .rich-text > :global(h2),
+  .rich-text > :global(h3) {
+    clear: both;
+  }
+
+  .rich-text :global(h2),
+  .rich-text :global(h3) {
+    margin-top: 2.2em;
+    text-align: left;
+    hyphens: manual;
+    line-height: 1.4;
+  }
+
+  .rich-text :global(h2) {
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .rich-text :global(h3) {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .rich-text :global(h2 + *),
+  .rich-text :global(h3 + *) {
+    margin-top: 0.6em;
+  }
+
+  .rich-text :global(ul),
+  .rich-text :global(ol) {
+    padding-left: 1.4em;
+  }
+
+  .rich-text :global(li + li) {
+    margin-top: 0.8em;
+  }
+
+  .rich-text :global(a) {
+    color: var(--c-sage-dark);
+    font-weight: 400;
+    text-decoration-color: var(--c-lime);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .rich-text :global(a:hover) {
+    color: #000;
+  }
+
+  @media (max-width: 767px) {
+    .rich-text {
+      font-size: 15px;
+      line-height: 1.7;
+      text-align: left;
+    }
+  }
+</style>

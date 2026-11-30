@@ -1,18 +1,16 @@
 ---
-import { Image, getImage } from 'astro:assets';
-import { gallery } from '../../data/home';
+import SanityImage from '../ui/SanityImage.astro';
+import { imageSources, type SanityImage as Img } from '../../lib/sanity';
 
-// Large versions for the lightbox (no upscaling past the original).
-const items = await Promise.all(
-  gallery.map(async (item) => {
-    const large = await getImage({
-      src: item.image,
-      widths: [800, 1200, 1800].filter((w) => w < item.image.width).concat(Math.min(item.image.width, 2400)),
-      format: 'webp',
-    });
-    return { ...item, largeSrc: large.src, largeSrcset: large.srcSet.attribute };
-  }),
-);
+interface Props {
+  images: Img[];
+}
+
+// Large versions for the lightbox (never upscaled past the original).
+const items = Astro.props.images.map((image) => {
+  const large = imageSources(image, [800, 1200, 1800, 2400]);
+  return { image, alt: image.alt ?? '', largeSrc: large.src, largeSrcset: large.srcset };
+});
 ---
 
 <section class="gallery" aria-label="Fotogalerie">
@@ -28,14 +26,11 @@ const items = await Promise.all(
             data-srcset={item.largeSrcset}
             aria-label={`Zvětšit fotku: ${item.alt}`}
           >
-            <Image
+            <SanityImage
               class="gallery__img"
-              src={item.image}
-              alt={item.alt}
-              width={258}
-              height={258}
-              fit="cover"
-              widths={[180, 258, 516]}
+              image={item.image}
+              aspect={1}
+              widths={[180, 258, 360, 516]}
               sizes="(max-width: 767px) 34vw, 258px"
               loading={i < 12 ? 'eager' : 'lazy'}
             />

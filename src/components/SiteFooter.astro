@@ -2,39 +2,40 @@
 import { Image } from 'astro:assets';
 import logo from '../assets/images/brand/logo-trebro.png';
 import map from '../assets/images/footer/mapa-trinec.png';
-import team from '../assets/images/footer/tym-trebro.jpg';
 import branch from '../assets/images/footer/vetvicka.png';
-import { contact, social } from '../data/site';
+import SanityImage from './ui/SanityImage.astro';
+import { getSiteSettings, telHref } from '../lib/sanity';
+
+const settings = await getSiteSettings();
+const label = { facebook: 'Facebook', instagram: 'Instagram' } as const;
 ---
 
 <footer class="site-footer">
   <div class="container top">
     <div class="map">
       <Image src={map} alt="Sídlíme v Bystřici a spolupracujeme s městy Třinec a Český Těšín" width={189} densities={[1, 2]} />
-      <span class="map__label">{contact.location}</span>
+      {settings.location && <span class="map__label">{settings.location}</span>}
     </div>
 
-    <Image
-      class="team"
-      src={team}
-      alt="Arboristi Trebro v koruně stromu"
-      width={280}
-      densities={[1, 2]}
-    />
+    {settings.footerPhoto ? (
+      <SanityImage class="team" image={settings.footerPhoto} widths={[280, 560]} sizes="280px" />
+    ) : (
+      <span />
+    )}
 
     <p class="cta">
-      <span>{contact.cta}</span>
-      <a class="cta__phone" href={contact.phoneHref}>{contact.phone}</a>
+      {settings.contactPrompt && <span>{settings.contactPrompt}</span>}
+      <a class="cta__phone" href={telHref(settings.phone)}>{settings.phone}</a>
     </p>
   </div>
 
   <div class="container bottom">
     <ul class="social" aria-label="Sociální sítě">
       {
-        social.map((s) => (
+        settings.socialLinks.map((s) => (
           <li>
-            <a href={s.href} target="_blank" rel="noopener" aria-label={s.label}>
-              {s.icon === 'facebook' ? (
+            <a href={s.url} target="_blank" rel="noopener" aria-label={label[s.platform]}>
+              {s.platform === 'facebook' ? (
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07" />
                 </svg>

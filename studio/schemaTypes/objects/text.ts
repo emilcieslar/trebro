@@ -1,7 +1,7 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {LinkIcon} from '@sanity/icons/Link'
 
-const linkAnnotation = defineArrayMember({
+export const linkAnnotation = defineArrayMember({
   name: 'link',
   title: 'Odkaz',
   type: 'object',
@@ -66,5 +66,6 @@ export const richText = defineType({
     }),
     defineArrayMember({type: 'figure'}),
     defineArrayMember({type: 'gallery'}),
+    defineArrayMember({type: 'callout'}),
   ],
 })

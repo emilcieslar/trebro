@@ -1,0 +1,54 @@
+---
+// Grey "Pro zajímavost" box.
+import { PortableText } from 'astro-portabletext';
+import type { PortableTextBlock } from '@portabletext/types';
+import Figure from './Figure.astro';
+import Link from './Link.astro';
+
+interface Props {
+  node: { title?: string; body?: PortableTextBlock[] };
+}
+
+const { title, body = [] } = Astro.props.node;
+---
+
+<aside class="callout" aria-label={title || undefined}>
+  {title && <p class="callout__title">{title}</p>}
+  <div class="callout__body">
+    <PortableText value={body} components={{ type: { figure: Figure }, mark: { link: Link } }} />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    clear: both;
+    display: flow-root;
+    margin-top: 2.4em !important;
+    padding: 24px 46px 36px;
+    background: #f2f2f2;
+  }
+
+  .callout__title {
+    font-weight: 400;
+    text-align: left;
+  }
+
+  .callout__body {
+    margin-top: 1em;
+    padding-inline: 34px;
+  }
+
+  .callout__body > :global(* + *) {
+    margin-top: 1.4em;
+  }
+
+  @media (max-width: 767px) {
+    .callout {
+      padding: 20px 20px 24px;
+    }
+
+    .callout__body {
+      padding-inline: 0;
+    }
+  }
+</style>

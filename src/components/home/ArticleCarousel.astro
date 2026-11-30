@@ -1,11 +1,26 @@
 ---
 import Arrow from '../../assets/svg/arrow.svg';
-import { articles } from '../../data/home';
+import SanityImage from '../ui/SanityImage.astro';
+import type { ArticleCard } from '../../lib/sanity';
+
+interface Props {
+  heading?: string;
+  items: ArticleCard[];
+}
+
+const { heading, items } = Astro.props;
+// card colours from the design tokens
+const toneColor = {
+  sand: 'var(--c-sand)',
+  grey: 'var(--c-grey)',
+  lime: 'var(--c-lime)',
+  sage: 'var(--c-sage-light)',
+} as const;
 ---
 
 <section class="articles" aria-labelledby="articles-heading">
   <div class="articles__head">
-    <h2 id="articles-heading" class="articles__heading">{articles.heading}</h2>
+    <h2 id="articles-heading" class="articles__heading">{heading}</h2>
     <Arrow class="articles__arrow" aria-hidden="true" />
   </div>
 
@@ -16,10 +31,14 @@ import { articles } from '../../data/home';
 
     <ul class="carousel__track">
       {
-        articles.items.map(({ title, subtitle, color, illustration: Ill, href }) => (
-          <li class="card" style={`--card-bg: ${color}`}>
+        items.map(({ title, subtitle, tone, illustration, href }) => (
+          <li class="card" style={`--card-bg: ${toneColor[tone] ?? toneColor.grey}`}>
             <a class="card__link" href={href}>
-              <Ill class="card__ill" aria-hidden="true" />
+              {illustration ? (
+                <SanityImage class="card__ill" image={illustration} widths={[164, 328]} sizes="164px" alt="" />
+              ) : (
+                <span class="card__ill" />
+              )}
               <span class="card__title">{title}</span>
               {subtitle && <span class="card__subtitle">{subtitle}</span>}
             </a>
@@ -159,6 +178,7 @@ import { articles } from '../../data/home';
     width: 164px;
     height: 143px;
     flex: none;
+    object-fit: contain;
   }
 
   .card__title {

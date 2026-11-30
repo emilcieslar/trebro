@@ -1,0 +1,72 @@
+---
+import SanityImage from '../ui/SanityImage.astro';
+import type { Figure } from '../../lib/sanity';
+
+interface Props {
+  node: Figure;
+  /** Rendered inside a FigureRow. */
+  inRow?: boolean;
+}
+
+const { node, inRow = false } = Astro.props;
+const placement = inRow ? 'row' : (node.placement ?? 'full');
+const side = placement === 'left' || placement === 'right';
+---
+
+<figure class:list={['figure', `figure--${placement}`]}>
+  <SanityImage
+    image={node}
+    widths={side || inRow ? [360, 440, 720, 880] : [800, 1200, 1600]}
+    sizes={side || inRow ? '(max-width: 767px) 100vw, 440px' : '(max-width: 767px) 100vw, 800px'}
+  />
+  {node.caption && <figcaption>{node.caption}</figcaption>}
+</figure>
+
+<style>
+  .figure :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  .figure--full {
+    clear: both;
+  }
+
+  .figure--full :global(img) {
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  .figure--left,
+  .figure--right {
+    clear: both;
+    width: 42%;
+  }
+
+  .figure--left {
+    float: left;
+    margin: 0.4em 5% 1em 0 !important;
+  }
+
+  .figure--right {
+    float: right;
+    margin: 0.4em 0 1em 5% !important;
+  }
+
+  figcaption {
+    margin-top: 8px;
+    color: #555;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  @media (max-width: 767px) {
+    .figure--left,
+    .figure--right {
+      float: none;
+      width: 100%;
+      margin: 1.4em 0 0 !important;
+    }
+  }
+</style>

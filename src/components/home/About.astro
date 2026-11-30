@@ -1,10 +1,17 @@
 ---
-import { about } from '../../data/home';
+import { PortableText } from 'astro-portabletext';
+import type { PortableTextBlock } from '@portabletext/types';
+
+interface Props {
+  text: PortableTextBlock[];
+}
+
+const { text } = Astro.props;
 ---
 
 <section class="about">
   <div class="container about__text">
-    {about.map((p) => <p set:html={p} />)}
+    <PortableText value={text} />
   </div>
 </section>
 

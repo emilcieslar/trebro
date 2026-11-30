@@ -1,0 +1,32 @@
+---
+import Figure from './Figure.astro';
+import type { Figure as FigureType } from '../../lib/sanity';
+
+interface Props {
+  node: { figures: FigureType[] };
+}
+
+const { figures } = Astro.props.node;
+---
+
+<div class="figure-row" style={`--cols: ${figures.length}`}>
+  {figures.map((f) => <Figure node={f} inRow />)}
+</div>
+
+<style>
+  .figure-row {
+    clear: both;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    align-items: start;
+    gap: 24px;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  @media (max-width: 767px) {
+    .figure-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -6,6 +6,7 @@ import {page} from './documents/page'
 import {accessibleImage, figure} from './objects/accessible-image'
 import {simpleText, richText} from './objects/text'
 import {gallery} from './objects/gallery'
+import {callout} from './objects/callout'
 import {seo} from './objects/seo'
 import {testimonial} from './objects/testimonial'
 import {navItem, navLink} from './objects/navigation'
@@ -23,6 +24,7 @@ export const schemaTypes = [
   simpleText,
   richText,
   gallery,
+  callout,
   seo,
   testimonial,
   navItem,

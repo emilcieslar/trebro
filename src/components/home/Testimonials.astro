@@ -1,6 +1,12 @@
 ---
 import Quote from '../../assets/svg/quote.svg';
-import { testimonials } from '../../data/home';
+
+interface Props {
+  items: { name: string; text: string }[];
+}
+
+const { items } = Astro.props;
+const testimonials = items.map((t) => ({ name: t.name, paragraphs: t.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) }));
 ---
 
 <section class="testimonials" aria-label="Reference zákazníků">

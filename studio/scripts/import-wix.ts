@@ -19,7 +19,6 @@ import {schemaTypes} from '../schemaTypes'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 const SCRAPE = path.resolve(process.cwd(), '../../scrape')
-const WEB = path.resolve(process.cwd(), '..')
 const client = getCliClient({apiVersion: '2026-11-01'})
 
 // createSchema includes Sanity's built-in types (image hotspot/crop, slug, …)
@@ -166,6 +165,31 @@ function cleanArticleHtml(html: string, dd: any, slugByPopup: Map<string, string
   return doc.body.innerHTML
 }
 
+/**
+ * The part of the photo Wix actually showed, as a Sanity crop: Wix's own crop rectangle,
+ * then "fill" (cover, centred) into the element box. Editors can adjust it in the Studio.
+ */
+function wixCrop(d: any, boxW: number, boxH: number) {
+  const W = d.width
+  const H = d.height
+  if (!W || !H || !boxW || !boxH) return undefined
+  let {x, y, width: w, height: h} = d.crop ?? {x: 0, y: 0, width: W, height: H}
+  const box = boxW / boxH
+  if (w / h > box) {
+    const nw = h * box
+    x += (w - nw) / 2
+    w = nw
+  } else {
+    const nh = w / box
+    y += (h - nh) / 2
+    h = nh
+  }
+  const r = (n: number) => Math.max(0, Math.round(n * 10000) / 10000)
+  const crop = {_type: 'sanity.imageCrop', left: r(x / W), top: r(y / H), right: r(1 - (x + w) / W), bottom: r(1 - (y + h) / H)}
+  // skip no-op crops
+  return Object.values(crop).some((v) => typeof v === 'number' && v > 0.002) ? crop : undefined
+}
+
 async function buildArticle(popupId: string, slugByPopup: Map<string, string>) {
   const json = JSON.parse(fs.readFileSync(path.join(SCRAPE, 'wix-json', `${popupId}.json`), 'utf8'))
   const dd = json.data.document_data
@@ -213,19 +237,28 @@ async function buildArticle(popupId: string, slugByPopup: Map<string, string>) {
       const rawAlt = (i.data.alt || '').trim()
       const alt = /\.(jpe?g|png|webp|gif|heic)$/i.test(rawAlt) || /^(IMG|DSC|PXL)[_-]?\d/i.test(rawAlt) ? '' : rawAlt
       if (!alt) missingAlt++
+      const crop = wixCrop(i.data, i.w, i.h)
       body.push({
         _type: 'figure',
         _key: key(),
         asset: await wixImage(i.data.uri),
+        ...(crop ? {crop} : {}),
         ...(alt ? {alt} : {}),
         placement: i.placement,
       })
     }
   }
 
+  // Wix's grey "Pro zajímavost" box always closes the article: the heading and everything after it
+  const calloutAt = body.findIndex((b) => b._type === 'block' && b.style === 'h3' && /^pro zajímavost$/i.test(plainText(b)))
+  if (calloutAt >= 0) {
+    const [heading, ...content] = body.splice(calloutAt)
+    body.push({_type: 'callout', _key: key(), title: plainText(heading), body: content})
+  }
+
   const meta = ARTICLES[popupId]
   const illustration = meta.card
-    ? {_type: 'image', asset: await upload(path.join(WEB, 'src/assets/svg', meta.card.svg))}
+    ? {_type: 'image', asset: await upload(path.join(process.cwd(), 'scripts/card-illustrations', meta.card.svg))}
     : headerImages[0]
       ? {_type: 'image', asset: await wixImage(headerImages[0].data.uri)}
       : undefined

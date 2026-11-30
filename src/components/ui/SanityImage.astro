@@ -1,0 +1,30 @@
+---
+// Responsive <img> served straight from the Sanity image CDN (no build-time processing).
+import type { HTMLAttributes } from 'astro/types';
+import { imageSources, type SanityImage } from '../../lib/sanity';
+
+interface Props extends Omit<HTMLAttributes<'img'>, 'src' | 'srcset' | 'width' | 'height'> {
+  image: SanityImage;
+  /** Rendered widths in CSS pixels; include 2× variants for sharp screens. */
+  widths: number[];
+  /** Crop to this width / height ratio (around the hotspot). */
+  aspect?: number;
+  /** Overrides the alt text stored in Sanity ("" marks the image as decorative). */
+  alt?: string;
+}
+
+const { image, widths, aspect, alt, sizes, loading = 'lazy', decoding = 'async', ...attrs } = Astro.props;
+const { src, srcset, width, height } = imageSources(image, widths, aspect);
+---
+
+<img
+  {...attrs}
+  src={src}
+  srcset={srcset}
+  sizes={srcset ? sizes : undefined}
+  width={width}
+  height={height}
+  alt={alt ?? image.alt ?? ''}
+  loading={loading}
+  decoding={decoding}
+/>

@@ -1,16 +1,24 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../../assets/images/brand/logo-trebro.png';
-import { hero } from '../../data/home';
+import SanityImage from '../ui/SanityImage.astro';
+import type { SanityImage as Img } from '../../lib/sanity';
+
+interface Props {
+  image: Img;
+  headline: string;
+}
+
+const { image, headline } = Astro.props;
+const lines = headline.split('\n').map((l) => l.trim()).filter(Boolean);
 ---
 
 <section class="hero">
   <div class="hero__media">
-    <Image
+    <SanityImage
       class="hero__bg"
-      src={hero.image}
-      alt={hero.imageAlt}
-      widths={[640, 960, 1280, 1575]}
+      image={image}
+      widths={[640, 960, 1280, 1600, 1920, 2560]}
       sizes="100vw"
       loading="eager"
       fetchpriority="high"
@@ -18,7 +26,7 @@ import { hero } from '../../data/home';
   </div>
   <div class="container hero__content">
     <h1 class="hero__heading">
-      {hero.heading.map((line, i) => <Fragment>{i > 0 && ' '}<span>{line}</span></Fragment>)}
+      {lines.map((line, i) => <Fragment>{i > 0 && ' '}<span>{line}</span></Fragment>)}
     </h1>
     <Image class="hero__logo" src={logo} alt="" width={220} densities={[1, 2]} loading="eager" />
   </div>

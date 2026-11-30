@@ -1,0 +1,38 @@
+---
+// A side image with the text that flows around it. Each section is closed off,
+// so the next image never cuts into a paragraph that belongs to the previous one.
+import { PortableText } from 'astro-portabletext';
+import type { PortableTextBlock } from '@portabletext/types';
+import Figure from './Figure.astro';
+import Link from './Link.astro';
+import type { Figure as FigureType } from '../../lib/sanity';
+
+interface Props {
+  node: { figure: FigureType; blocks: PortableTextBlock[] };
+}
+
+const { figure, blocks } = Astro.props.node;
+---
+
+<div class="float-section">
+  <Figure node={figure} />
+  <PortableText value={blocks} components={{ mark: { link: Link } }} />
+</div>
+
+<style>
+  .float-section {
+    display: flow-root;
+  }
+
+  .float-section > :global(* + *) {
+    margin-top: 1.4em;
+  }
+
+  .float-section > :global(:is(h2, h3):not(:nth-child(2))) {
+    margin-top: 2.2em;
+  }
+
+  .float-section > :global(:is(h2, h3) + *) {
+    margin-top: 0.6em;
+  }
+</style>
