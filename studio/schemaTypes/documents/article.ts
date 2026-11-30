@@ -32,7 +32,7 @@ export const article = defineType({
     defineField({
       name: 'subtitle',
       title: 'Podtitulek',
-      description: 'Krátké shrnutí pod nadpisem; ukáže se i na kartě po najetí myší.',
+      description: 'Krátké shrnutí pod nadpisem článku.',
       type: 'string',
       group: ['content', 'card'],
     }),
@@ -42,6 +42,20 @@ export const article = defineType({
       description: 'Kresba na kartě a v záhlaví článku. Nejlépe SVG nebo PNG s průhledným pozadím.',
       type: 'image',
       group: ['content', 'card'],
+    }),
+    defineField({
+      name: 'cardTitle',
+      title: 'Text na kartě',
+      description: 'Když zůstane prázdné, použije se nadpis článku.',
+      type: 'string',
+      group: 'card',
+    }),
+    defineField({
+      name: 'cardSubtitle',
+      title: 'Podtext na kartě',
+      description: 'Ukáže se po najetí myší. Když zůstane prázdné, použije se podtitulek článku.',
+      type: 'string',
+      group: 'card',
     }),
     defineField({
       name: 'cardTone',

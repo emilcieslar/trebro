@@ -2,3 +2,4 @@ node_modules/
 dist/
 .sanity/
 *.log
+scripts/.import-preview.json
