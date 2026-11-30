@@ -1,0 +1,80 @@
+---
+import Quote from '../../assets/svg/quote.svg';
+import { testimonials } from '../../data/home';
+---
+
+<section class="testimonials" aria-label="Reference zákazníků">
+  <div class="container-wide testimonials__grid">
+    {
+      testimonials.map((t) => (
+        <figure class="testimonial">
+          <Quote class="testimonial__quote" aria-hidden="true" />
+          <figcaption class="testimonial__name">{t.name}</figcaption>
+          <blockquote class="testimonial__text">
+            {t.paragraphs.map((p) => <p>{p}</p>)}
+          </blockquote>
+        </figure>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .testimonials {
+    padding: 48px 0 96px;
+  }
+
+  .testimonials__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 320px));
+    justify-content: space-between;
+    gap: 48px;
+  }
+
+  .testimonial {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .testimonial__quote {
+    width: 34px;
+    height: 32px;
+    fill: var(--c-lime);
+    transform: rotate(180deg);
+  }
+
+  .testimonial__name {
+    margin-top: 27px;
+    color: var(--c-forest);
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 17px;
+    text-align: center;
+  }
+
+  .testimonial__text {
+    margin: 33px 0 0;
+    font-size: 16px;
+    line-height: 1.7;
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  @media (max-width: 1023px) {
+    .testimonials__grid {
+      grid-template-columns: minmax(0, 480px);
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .testimonials {
+      padding: 40px 0 56px;
+    }
+
+    .testimonial__text {
+      font-size: 15px;
+    }
+  }
+</style>

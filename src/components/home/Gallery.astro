@@ -1,0 +1,390 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { gallery } from '../../data/home';
+
+// Large versions for the lightbox (no upscaling past the original).
+const items = await Promise.all(
+  gallery.map(async (item) => {
+    const large = await getImage({
+      src: item.image,
+      widths: [800, 1200, 1800].filter((w) => w < item.image.width).concat(Math.min(item.image.width, 2400)),
+      format: 'webp',
+    });
+    return { ...item, largeSrc: large.src, largeSrcset: large.srcSet.attribute };
+  }),
+);
+---
+
+<section class="gallery" aria-label="Fotogalerie">
+  <ul class="gallery__track" tabindex="-1">
+    {
+      items.map((item, i) => (
+        <li>
+          <button
+            class="gallery__tile"
+            type="button"
+            data-index={i}
+            data-src={item.largeSrc}
+            data-srcset={item.largeSrcset}
+            aria-label={`Zvětšit fotku: ${item.alt}`}
+          >
+            <Image
+              class="gallery__img"
+              src={item.image}
+              alt={item.alt}
+              width={258}
+              height={258}
+              fit="cover"
+              widths={[180, 258, 516]}
+              sizes="(max-width: 767px) 34vw, 258px"
+              loading={i < 12 ? 'eager' : 'lazy'}
+            />
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+  <button class="gallery__nav gallery__nav--prev" type="button" aria-label="Předchozí fotky" hidden>
+    <svg viewBox="0 0 23 39" aria-hidden="true"><path d="M21.5 1.5 3 19.5l18.5 18"></path></svg>
+  </button>
+  <button class="gallery__nav gallery__nav--next" type="button" aria-label="Další fotky">
+    <svg viewBox="0 0 23 39" aria-hidden="true"><path d="M1.5 1.5 20 19.5l-18.5 18"></path></svg>
+  </button>
+
+  <dialog class="lightbox" aria-label="Prohlížeč fotek">
+    <button class="lightbox__close" type="button" aria-label="Zavřít">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M22 2 2 22"></path></svg>
+    </button>
+    <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Předchozí fotka">
+      <svg viewBox="0 0 20 42" aria-hidden="true"><path d="M19 1 1.5 21 19 41"></path></svg>
+    </button>
+    <figure class="lightbox__figure">
+      <img class="lightbox__img" alt="" sizes="(max-width: 767px) 100vw, 80vw" />
+      <figcaption class="lightbox__caption" aria-live="polite"></figcaption>
+    </figure>
+    <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Další fotka">
+      <svg viewBox="0 0 20 42" aria-hidden="true"><path d="M1 1 18.5 21 1 41"></path></svg>
+    </button>
+  </dialog>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.gallery').forEach((root) => {
+    // ---- strip scrolling ----
+    const track = root.querySelector<HTMLElement>('.gallery__track')!;
+    const prev = root.querySelector<HTMLButtonElement>('.gallery__nav--prev')!;
+    const next = root.querySelector<HTMLButtonElement>('.gallery__nav--next')!;
+    const update = () => {
+      prev.hidden = track.scrollLeft <= 4;
+      next.hidden = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    };
+    const page = (dir: number) => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: 'smooth' });
+    prev.addEventListener('click', () => page(-1));
+    next.addEventListener('click', () => page(1));
+    track.addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+
+    // ---- lightbox ----
+    const tiles = [...root.querySelectorAll<HTMLButtonElement>('.gallery__tile')];
+    const dialog = root.querySelector<HTMLDialogElement>('.lightbox')!;
+    const img = dialog.querySelector<HTMLImageElement>('.lightbox__img')!;
+    const caption = dialog.querySelector<HTMLElement>('.lightbox__caption')!;
+    let index = 0;
+
+    const show = (i: number) => {
+      index = (i + tiles.length) % tiles.length;
+      const tile = tiles[index];
+      const alt = tile.querySelector('img')?.alt ?? '';
+      img.srcset = tile.dataset.srcset ?? '';
+      img.src = tile.dataset.src ?? '';
+      img.alt = alt;
+      caption.textContent = `${index + 1} / ${tiles.length}`;
+      // warm up the neighbours
+      for (const n of [index - 1, index + 1]) {
+        const t = tiles[(n + tiles.length) % tiles.length];
+        const pre = new Image();
+        pre.sizes = img.sizes;
+        pre.srcset = t.dataset.srcset ?? '';
+      }
+    };
+    const open = (i: number) => {
+      show(i);
+      dialog.showModal();
+      document.documentElement.classList.add('lightbox-open');
+    };
+
+    tiles.forEach((tile, i) => tile.addEventListener('click', () => open(i)));
+    dialog.querySelector('.lightbox__nav--prev')!.addEventListener('click', () => show(index - 1));
+    dialog.querySelector('.lightbox__nav--next')!.addEventListener('click', () => show(index + 1));
+    dialog.querySelector('.lightbox__close')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('lightbox-open');
+      tiles[index].focus({ preventScroll: true });
+      tiles[index].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    // click on the white backdrop area closes
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(index - 1);
+      if (e.key === 'ArrowRight') show(index + 1);
+    });
+    // swipe
+    let startX = 0;
+    dialog.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
+    dialog.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+    });
+  });
+</script>
+
+<style>
+  .gallery {
+    --tile: 258px;
+    --gap: 5px;
+    position: relative;
+  }
+
+  .gallery__track {
+    display: grid;
+    grid-template-rows: repeat(2, var(--tile));
+    grid-auto-flow: column;
+    grid-auto-columns: var(--tile);
+    gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .gallery__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery__track li {
+    scroll-snap-align: start;
+  }
+
+  .gallery__tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: #93928e;
+    cursor: pointer;
+  }
+
+  /* white veil on hover, as on Wix */
+  .gallery__tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(255 255 255 / 0.4);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .gallery__tile:hover::after,
+  .gallery__tile:focus-visible::after {
+    opacity: 1;
+  }
+
+  .gallery__tile:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .gallery__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gallery__nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+    filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.5));
+  }
+
+  .gallery__nav[hidden] {
+    display: none;
+  }
+
+  .gallery__nav svg {
+    width: 23px;
+    height: 39px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .gallery__nav--prev {
+    left: 22px;
+  }
+
+  .gallery__nav--next {
+    right: 22px;
+  }
+
+  /* ---------- lightbox ---------- */
+  .lightbox {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  .lightbox[open] {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr) 90px;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .lightbox::backdrop {
+    background: #fff;
+  }
+
+  :global(html.lightbox-open) {
+    overflow: hidden;
+  }
+
+  .lightbox__figure {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 0;
+    padding: 74px 0 40px;
+    min-width: 0;
+  }
+
+  .lightbox__img {
+    flex: 0 1 auto;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100% - 30px);
+    min-height: 0;
+    object-fit: contain;
+  }
+
+  .lightbox__caption {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #666;
+  }
+
+  .lightbox button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #000;
+    cursor: pointer;
+  }
+
+  .lightbox svg {
+    fill: none;
+    stroke: currentColor;
+  }
+
+  .lightbox__close {
+    position: absolute;
+    top: 28px;
+    right: 28px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .lightbox__close svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 1.6;
+  }
+
+  .lightbox__nav {
+    width: 64px;
+    height: 80px;
+    justify-self: center;
+  }
+
+  .lightbox__nav--next {
+    grid-column: 3;
+  }
+
+  .lightbox__nav svg {
+    width: 18px;
+    height: 36px;
+    stroke-width: 1.6;
+  }
+
+  .lightbox button:hover {
+    color: var(--c-sage);
+  }
+
+  @media (max-width: 767px) {
+    .gallery {
+      --gap: 4px;
+      --tile: calc((100vw - 2 * var(--gap)) / 3);
+    }
+
+    .gallery__nav {
+      display: none;
+    }
+
+    .lightbox[open] {
+      grid-template-columns: 0 minmax(0, 1fr) 0;
+    }
+
+    .lightbox__figure {
+      padding: 72px 0 72px;
+    }
+
+    .lightbox__nav {
+      position: absolute;
+      bottom: 12px;
+      width: 56px;
+      height: 56px;
+    }
+
+    .lightbox__nav--prev {
+      left: 16px;
+    }
+
+    .lightbox__nav--next {
+      right: 16px;
+    }
+
+    .lightbox__close {
+      top: 12px;
+      right: 12px;
+    }
+  }
+</style>

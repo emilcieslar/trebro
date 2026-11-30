@@ -1,0 +1,150 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../../assets/images/brand/logo-trebro.png';
+import { hero } from '../../data/home';
+---
+
+<section class="hero">
+  <div class="hero__media">
+    <Image
+      class="hero__bg"
+      src={hero.image}
+      alt={hero.imageAlt}
+      widths={[640, 960, 1280, 1575]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+  </div>
+  <div class="container hero__content">
+    <h1 class="hero__heading">
+      {hero.heading.map((line, i) => <Fragment>{i > 0 && ' '}<span>{line}</span></Fragment>)}
+    </h1>
+    <Image class="hero__logo" src={logo} alt="" width={220} densities={[1, 2]} loading="eager" />
+  </div>
+</section>
+
+<script>
+  const FACTOR = 0.8; // share of the scroll the photo "lags" behind; 0.8 → moves at 20 % speed
+  const hero = document.querySelector<HTMLElement>('.hero');
+  const media = hero?.querySelector<HTMLElement>('.hero__media');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (hero && media) {
+    let top = 0;
+    let bottom = 0;
+    let ticking = false;
+
+    const measure = () => {
+      top = hero.getBoundingClientRect().top + scrollY;
+      bottom = top + hero.offsetHeight;
+      hero.style.setProperty('--parallax-offset', reduce.matches ? '0px' : `${FACTOR * top}px`);
+      update();
+    };
+    const update = () => {
+      ticking = false;
+      if (reduce.matches) {
+        media.style.transform = '';
+        return;
+      }
+      const y = Math.min(Math.max(scrollY, 0), bottom); // stop once the hero is off screen
+      media.style.transform = `translate3d(0, ${FACTOR * y}px, 0)`;
+    };
+
+    addEventListener('scroll', () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    addEventListener('resize', measure);
+    reduce.addEventListener('change', measure);
+    measure();
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    display: flex;
+    min-height: 888px;
+    background: var(--c-forest);
+    color: #fff;
+    overflow: hidden;
+  }
+
+  /* Parallax (as on Wix): the photo moves at 20 % of the scroll speed.
+     --parallax-offset extends the image above the section so no gap shows
+     while the header is still in view; JS sets it and the transform. */
+  .hero__media {
+    position: absolute;
+    inset: calc(-1 * var(--parallax-offset, 0px)) 0 0;
+    will-change: transform;
+  }
+
+  .hero__bg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .hero__content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-top: 372px;
+    padding-right: 14px;
+  }
+
+  .hero__heading {
+    font-size: 50px;
+    font-weight: 700;
+    line-height: 60px;
+    text-align: right;
+    text-transform: uppercase;
+  }
+
+  .hero__heading span {
+    display: block;
+  }
+
+  .hero__logo {
+    width: 220px;
+    height: auto;
+    margin-top: 105px;
+  }
+
+  @media (max-width: 1023px) {
+    .hero {
+      min-height: 0;
+      height: clamp(260px, 62vw, 640px);
+    }
+
+    .hero__content {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .hero__heading {
+      font-size: clamp(20px, 4.6vw, 44px);
+      line-height: 1.2;
+    }
+
+    .hero__logo {
+      width: clamp(96px, 18vw, 200px);
+      margin-top: clamp(16px, 6vw, 72px);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero__content {
+      justify-content: flex-end;
+      padding-bottom: 28px;
+    }
+
+    .hero__logo {
+      display: none;
+    }
+  }
+</style>

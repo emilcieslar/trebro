@@ -1,0 +1,296 @@
+---
+import Arrow from '../../assets/svg/arrow.svg';
+import { articles } from '../../data/home';
+---
+
+<section class="articles" aria-labelledby="articles-heading">
+  <div class="articles__head">
+    <h2 id="articles-heading" class="articles__heading">{articles.heading}</h2>
+    <Arrow class="articles__arrow" aria-hidden="true" />
+  </div>
+
+  <div class="carousel">
+    <button class="carousel__nav carousel__nav--prev" type="button" aria-label="Předchozí články">
+      <svg viewBox="0 0 20 42" aria-hidden="true"><path d="M19 1 1.5 21 19 41" /></svg>
+    </button>
+
+    <ul class="carousel__track">
+      {
+        articles.items.map(({ title, subtitle, color, illustration: Ill, href }) => (
+          <li class="card" style={`--card-bg: ${color}`}>
+            <a class="card__link" href={href}>
+              <Ill class="card__ill" aria-hidden="true" />
+              <span class="card__title">{title}</span>
+              {subtitle && <span class="card__subtitle">{subtitle}</span>}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <button class="carousel__nav carousel__nav--next" type="button" aria-label="Další články">
+      <svg viewBox="0 0 20 42" aria-hidden="true"><path d="M1 1 18.5 21 1 41" /></svg>
+    </button>
+
+    <div class="carousel__dots" role="tablist" aria-label="Stránky článků"></div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.carousel').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('.carousel__track')!;
+    const cards = [...track.children] as HTMLElement[];
+    const dots = root.querySelector<HTMLElement>('.carousel__dots')!;
+    const prev = root.querySelector<HTMLButtonElement>('.carousel__nav--prev')!;
+    const next = root.querySelector<HTMLButtonElement>('.carousel__nav--next')!;
+
+    const perView = () => Math.max(1, Math.round(track.clientWidth / cards[0].offsetWidth / 1.2));
+    const pages = () => Math.ceil(cards.length / perView());
+    const current = () => Math.round(track.scrollLeft / track.clientWidth);
+    const goTo = (p: number) => {
+      const n = pages();
+      const target = cards[((p % n) + n) % n * perView()];
+      track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+    };
+
+    const renderDots = () => {
+      dots.replaceChildren(
+        ...Array.from({ length: pages() }, (_, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'carousel__dot';
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-label', `Stránka ${i + 1}`);
+          b.addEventListener('click', () => goTo(i));
+          return b;
+        }),
+      );
+      sync();
+    };
+    const sync = () => {
+      const c = current();
+      dots.querySelectorAll('button').forEach((d, i) => d.setAttribute('aria-selected', String(i === c)));
+    };
+
+    prev.addEventListener('click', () => goTo(current() - 1));
+    next.addEventListener('click', () => goTo(current() + 1));
+    track.addEventListener('scroll', sync, { passive: true });
+    addEventListener('resize', renderDots);
+    renderDots();
+  });
+</script>
+
+<style>
+  .articles {
+    padding-bottom: 32px;
+    overflow: hidden;
+  }
+
+  .articles__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .articles__heading {
+    transform: translateX(173px);
+    color: var(--c-sage);
+    font-family: var(--font-script);
+    font-size: 29px;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+
+  .articles__arrow {
+    width: 106px;
+    height: 68px;
+    margin-top: 11px;
+    transform: translateX(78px) scaleY(-1);
+    fill: var(--c-sage-light);
+  }
+
+  .carousel {
+    --card-w: 191px;
+    --card-gap: 84px;
+    position: relative;
+    width: calc(3 * var(--card-w) + 2 * var(--card-gap));
+    margin: 72px auto 0;
+  }
+
+  .carousel__track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--card-w);
+    gap: var(--card-gap);
+    list-style: none;
+    padding: 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .carousel__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .card {
+    scroll-snap-align: start;
+  }
+
+  .card__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 336px;
+    padding: 15px 10px 20px;
+    background: var(--card-bg);
+    text-align: center;
+    text-decoration: none;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .card__link:hover,
+  .card__link:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.12);
+  }
+
+  .card__ill {
+    width: 164px;
+    height: 143px;
+    flex: none;
+  }
+
+  .card__title {
+    margin-top: 26px;
+    color: var(--c-sage);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 28px;
+    white-space: pre-line;
+  }
+
+  .card__subtitle {
+    margin-top: 12px;
+    color: var(--c-sage-dark);
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .card__link:hover .card__subtitle,
+  .card__link:focus-visible .card__subtitle {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .card__subtitle {
+      opacity: 1;
+    }
+  }
+
+  .carousel__nav {
+    position: absolute;
+    top: 168px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 60px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-sage);
+    cursor: pointer;
+  }
+
+  .carousel__nav svg {
+    width: 20px;
+    height: 42px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .carousel__nav--prev {
+    left: -100px;
+  }
+
+  .carousel__nav--next {
+    right: -100px;
+  }
+
+  .carousel__dots {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 32px;
+  }
+
+  .carousel__dots :global(.carousel__dot) {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 1.5px solid var(--c-sage);
+    border-radius: 50%;
+    background: var(--c-sage);
+    cursor: pointer;
+    transform: scale(0.65);
+  }
+
+  .carousel__dots :global(.carousel__dot[aria-selected='true']) {
+    background: transparent;
+    transform: none;
+  }
+
+  @media (max-width: 767px) {
+    .articles__heading {
+      transform: none;
+    }
+
+    .articles__heading {
+      font-size: 24px;
+    }
+
+    .articles__arrow {
+      width: 80px;
+      height: 52px;
+      transform: scaleY(-1);
+    }
+
+    .carousel {
+      --card-w: calc(100vw - 2 * var(--gutter));
+      --card-gap: var(--gutter);
+      width: var(--card-w);
+      margin-top: 24px;
+    }
+
+    .card__link {
+      height: 400px;
+      padding: 48px 56px 24px;
+    }
+
+    .card__ill {
+      width: 100%;
+      height: 190px;
+    }
+
+    .card__title {
+      font-size: 16px;
+    }
+
+    .carousel__nav {
+      top: 200px;
+      z-index: 1;
+    }
+
+    .carousel__nav--prev {
+      left: 0;
+    }
+
+    .carousel__nav--next {
+      right: 0;
+    }
+  }
+</style>

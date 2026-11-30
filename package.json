@@ -1,0 +1,19 @@
+{
+  "name": "trebro-web",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "import-images": "node scripts/import-wix-images.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dancing-script": "5.3.0",
+    "@fontsource/poppins": "5.3.0",
+    "astro": "7.4.12",
+    "sharp": "0.35.5"
+  }
+}
