@@ -1,34 +1,64 @@
 # trebro.cz
 
-Static site for Trebro (arboristika), built with [Astro](https://astro.build). Migrated from Wix. Planned stack: Sanity for content, Cloudflare Pages for hosting.
+Website for Trebro (arboristika). Migrated from Wix.
+
+- **Astro** builds a fully static site.
+- **Sanity** holds all content. Content is read at build time, and images are served from the Sanity CDN.
+- **Cloudflare Workers** serves the built files, using the `cf` CLI. The project has no Wrangler file.
 
 ## Develop
 
 ```bash
 npm install
-npm run dev       # http://localhost:4321
+npm run dev       # http://localhost:4321 (reads published content from Sanity)
 npm run build     # → dist/
-npm run preview
+```
+
+Sanity Studio lives in `studio/` and has its own `package.json`:
+
+```bash
+cd studio
+npm install
+npm run dev       # http://localhost:3333
+npm run deploy    # → https://trebro.sanity.studio
 ```
 
 ## Structure
 
 | Path | What |
 |---|---|
+| `src/lib/sanity.ts` | Sanity client, GROQ queries, types, image helpers |
 | `src/layouts/BaseLayout.astro` | `<head>`/SEO, header, footer |
-| `src/components/SiteHeader.astro`, `SiteFooter.astro` | Shared chrome (nav with services dropdown, mobile menu) |
-| `src/components/home/*` | Home page sections |
-| `src/data/site.ts`, `src/data/home.ts` | Content. Shaped like the future Sanity documents, so only the data source changes later. |
-| `src/styles/global.css` | Design tokens (colours, fonts, container widths) taken from the Wix site |
-| `src/assets/images`, `src/assets/svg` | Source images and illustrations (Astro generates responsive WebP at build) |
-| `scripts/import-wix-images.mjs` | Imports original-resolution images from the Wix scrape (`../scrape`) into `src/assets/images`, capped at 2400 px |
+| `src/components/home/*` | Homepage sections |
+| `src/components/rich-text/*` | Rich text for articles and pages: floated figures, figure rows, callouts |
+| `src/components/ui/SanityImage.astro` | Responsive `<img>` from the Sanity CDN (respects crop and hotspot) |
+| `src/pages/clanky/[slug].astro` | Article pages |
+| `src/pages/404.astro` | Not-found page (served by Cloudflare with status 404) |
+| `src/assets` | Design graphics only (logo, footer map, decorations). Content images live in Sanity. |
+| `studio/schemaTypes` | Content model |
+| `studio/scripts/import-wix.ts` | One-off importer of the Wix content (re-runnable) |
+| `studio/scripts/deploy-webhook.ts` | Creates the Sanity webhook that rebuilds the site |
+| `cloudflare.config.ts` | Worker config: assets only, URL handling, 404 page |
 
-URLs mirror the old Wix ones (`/kontakt`, `/biouhel`, …, no trailing slash) via `build.format: 'file'`.
+URLs mirror the old Wix ones (`/kontakt`, `/biouhel`, …) with no trailing slash, using `build.format: 'file'` and `htmlHandling: 'drop-trailing-slash'`.
 
-### Importing images for a new page
+## Deploy
 
-Add a mapping file such as `scripts/images/kontakt.json` with entries like `[{ "src": "<wix file>", "out": "kontakt/..." }]`. Find the Wix file names in `../scrape/manifest.json`. Then run:
+**Workers Builds** is connected to this repository:
+
+| Trigger | What happens |
+|---|---|
+| Push to `main` | `npm run build`, then `npx cf deploy ./dist` (production) |
+| Push to any other branch | `npm run build`, then `npx cf previews deploy ./dist` (a Preview URL per branch) |
+| Publish, unpublish or delete in Sanity | The Sanity webhook calls the Workers Builds deploy hook, which rebuilds `main` |
+
+Changes only under `studio/` don't start a website build.
+
+Deploy by hand, using the `cf` login on your machine:
 
 ```bash
-npm run import-images -- scripts/images/kontakt.json
+npm run deploy           # production
+npm run deploy:preview   # Preview of the current branch
 ```
+
+`cf` can't build Astro 6+ itself during its beta, so the scripts build with Astro and upload `dist/` as static assets.
