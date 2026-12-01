@@ -32,11 +32,15 @@ npm run deploy    # → https://trebro.sanity.studio
 | `src/components/home/*` | Homepage sections |
 | `src/components/rich-text/*` | Rich text for articles and pages: floated figures, figure rows, callouts |
 | `src/components/ui/SanityImage.astro` | Responsive `<img>` from the Sanity CDN (respects crop and hotspot) |
+| `src/pages/[slug].astro` | Standard pages (services, Biouhel, Kontakt), built from sections |
+| `src/components/sections/*` | Page sections: text + photo/video halves, team contacts |
+| `src/lib/palette.ts` | Section background colours (same list as the Studio palette) |
 | `src/pages/clanky/[slug].astro` | Article pages |
 | `src/pages/404.astro` | Not-found page (served by Cloudflare with status 404) |
 | `src/assets` | Design graphics only (logo, footer map, decorations). Content images live in Sanity. |
 | `studio/schemaTypes` | Content model |
-| `studio/scripts/import-wix.ts` | One-off importer of the Wix content (re-runnable) |
+| `studio/scripts/import-wix.ts` | One-off importer of the Wix content (re-runnable; `--pages-only` for the standard pages) |
+| `studio/scripts/wix-pages.ts` | Section-by-section definitions of the Wix pages used by the importer |
 | `studio/scripts/deploy-webhook.ts` | Creates the Sanity webhook that rebuilds the site |
 | `cloudflare.config.ts` | Worker config: assets only, URL handling, 404 page |
 

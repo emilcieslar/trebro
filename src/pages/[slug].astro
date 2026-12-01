@@ -1,0 +1,37 @@
+---
+// Standard pages (services, Biouhel, Kontakt) built from Sanity sections. URLs match the old Wix site.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SplitSection from '../components/sections/SplitSection.astro';
+import TeamSection from '../components/sections/TeamSection.astro';
+import Gallery from '../components/home/Gallery.astro';
+import { getPages, type Page, type SplitSection as Split } from '../lib/sanity';
+
+export async function getStaticPaths() {
+  const pages = await getPages();
+  return pages.map((page) => ({ params: { slug: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props as { page: Page };
+
+// Fallback search description: the first paragraph of text on the page
+const firstText = page.sections
+  .flatMap((s) => (s._type === 'splitSection' ? ((s as Split).text ?? []) : []))
+  .map((b: any) => (b.children ?? []).map((c: any) => c.text).join(''))
+  .find((t: string) => t.length > 60);
+const description = page.seo?.description ?? (firstText && (firstText.length > 160 ? `${firstText.slice(0, 157).replace(/\s+\S*$/, '')}…` : firstText));
+const shareImage = page.sections.find((s) => s._type === 'splitSection' && (s as Split).image) as Split | undefined;
+---
+
+<BaseLayout title={page.title} seo={{ ...page.seo, description }} image={shareImage?.image}>
+  {
+    page.sections.map((section, i) =>
+      section._type === 'splitSection' ? (
+        <SplitSection section={section} isFirst={i === 0} />
+      ) : section._type === 'teamSection' ? (
+        <TeamSection section={section} isFirst={i === 0} />
+      ) : section.images.length > 0 ? (
+        <Gallery images={section.images} />
+      ) : null,
+    )
+  }
+</BaseLayout>

@@ -1,0 +1,225 @@
+---
+// Text half + photo/video half. On phones the media comes first, edge to edge.
+import SanityImage from '../ui/SanityImage.astro';
+import SectionText from './SectionText.astro';
+import { colorHex, isDark } from '../../lib/palette';
+import type { SplitSection } from '../../lib/sanity';
+
+interface Props {
+  section: SplitSection;
+  /** The first section's heading is the page's <h1>. */
+  isFirst?: boolean;
+}
+
+const { section: s, isFirst = false } = Astro.props;
+const textBg = colorHex(s.textBackground, 'cream');
+const mediaBg = colorHex(s.mediaBackground, 'sage');
+const dark = isDark(textBg);
+const headingColor = s.headingColor ? colorHex(s.headingColor) : dark ? colorHex('lime') : colorHex('sage');
+const Heading = isFirst ? 'h1' : 'h2';
+const isVideo = s.mediaType === 'video' && s.videoUrl;
+const fill = !isVideo && s.imageStyle === 'fill';
+
+// youtube.com/watch?v=ID | youtu.be/ID → privacy-enhanced embed
+const youtubeId = isVideo ? /(?:v=|youtu\.be\/|embed\/)([\w-]{11})/.exec(s.videoUrl!)?.[1] : undefined;
+// accessible name for the player: the section heading, else its first subheading
+const firstSubheading = (s.text ?? []).find((b: any) => b.style === 'h3') as any;
+const videoTitle = s.heading ?? firstSubheading?.children?.map((c: any) => c.text).join('') ?? 'Video';
+
+const iconTop = s.iconPosition === 'top';
+const iconWidth = s.iconWidth ?? 120;
+---
+
+<section
+  class:list={['split', `split--media-${s.mediaSide ?? 'right'}`, { 'split--fill': fill, 'split--video': isVideo }]}
+  style={`--text-bg:${textBg};--text-fg:${dark ? '#fff' : '#273620'};--heading:${headingColor};--link:${dark ? 'var(--c-lime)' : 'var(--c-sage-dark)'};--media-bg:${mediaBg}`}
+>
+  <div class="split__text">
+    <div class="split__inner">
+      {s.icon && iconTop && <SanityImage class="split__icon split__icon--top" style={`width:${iconWidth}px`} image={s.icon} widths={[iconWidth, iconWidth * 2]} sizes={`${iconWidth}px`} />}
+      {
+        s.heading && (
+          <Heading class:list={['split__heading', { 'split__heading--left': s.headingAlign === 'left' }]}>
+            {s.heading}
+            {s.subheading && <span class="split__subheading"> {s.subheading}</span>}
+          </Heading>
+        )
+      }
+      {s.text && s.text.length > 0 && <SectionText value={s.text} />}
+      {s.icon && !iconTop && <SanityImage class="split__icon split__icon--bottom" style={`width:${iconWidth}px`} image={s.icon} widths={[iconWidth, iconWidth * 2]} sizes={`${iconWidth}px`} />}
+    </div>
+  </div>
+
+  <div class="split__media">
+    {
+      youtubeId ? (
+        <div class="split__video">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
+            title={`Video: ${videoTitle}`}
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          />
+        </div>
+      ) : s.image ? (
+        fill ? (
+          <SanityImage class="split__img split__img--fill" image={s.image} widths={[480, 720, 960, 1440]} sizes="(max-width: 767px) 100vw, 50vw" />
+        ) : (
+          <SanityImage class="split__img" image={s.image} widths={[380, 480, 760, 960]} sizes="(max-width: 767px) 100vw, 480px" />
+        )
+      ) : null
+    }
+  </div>
+</section>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 660px;
+  }
+
+  .split--media-left .split__media {
+    order: -1;
+  }
+
+  .split__text,
+  .split__media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 88px 24px;
+  }
+
+  .split__text {
+    background: var(--text-bg);
+    color: var(--text-fg);
+  }
+
+  .split__inner {
+    width: min(100%, 480px);
+  }
+
+  .split__heading {
+    margin-bottom: 36px;
+    color: var(--heading);
+    font-size: 45px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: break-word;
+  }
+
+  .split__heading--left {
+    margin-bottom: 28px;
+    font-size: 36px;
+    line-height: 1.1;
+    text-align: left;
+  }
+
+  .split__subheading {
+    display: block;
+    color: var(--text-fg);
+    font-size: 25px;
+    font-weight: 200;
+  }
+
+  .split__icon {
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  .split__icon--top {
+    margin-bottom: 24px;
+  }
+
+  .split__icon--bottom {
+    margin-top: 32px;
+  }
+
+  .split__media {
+    position: relative;
+    background: var(--media-bg);
+  }
+
+  .split__img {
+    width: min(100%, 480px);
+    height: auto;
+  }
+
+  .split--fill .split__media {
+    padding: 0;
+  }
+
+  .split__img--fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .split__video {
+    width: min(100%, 565px);
+    aspect-ratio: 16 / 9;
+  }
+
+  .split__video iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  @media (max-width: 767px) {
+    .split {
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+
+    .split__media {
+      order: -1;
+      padding: 0;
+    }
+
+    .split__text {
+      padding: 32px 18px 40px;
+    }
+
+    .split__heading {
+      margin-bottom: 20px;
+      font-size: 28px;
+    }
+
+    .split__heading--left {
+      font-size: 28px;
+    }
+
+    .split__subheading {
+      font-size: 20px;
+    }
+
+    .split__img {
+      width: 100%;
+    }
+
+    .split__img--fill {
+      position: static;
+      aspect-ratio: 1;
+    }
+
+    .split__video {
+      width: 100%;
+    }
+
+    .split__icon {
+      max-width: 80%;
+    }
+
+    /* the text introduces the video ("podívejte se na naše video"), so it stays first */
+    .split--video .split__media {
+      order: 0;
+    }
+  }
+</style>
