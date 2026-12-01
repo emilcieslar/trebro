@@ -7,6 +7,10 @@ import {accessibleImage, figure} from './objects/accessible-image'
 import {simpleText, richText} from './objects/text'
 import {gallery} from './objects/gallery'
 import {callout} from './objects/callout'
+import {sectionText} from './objects/section-text'
+import {splitSection} from './objects/split-section'
+import {teamMember, teamSection} from './objects/team-section'
+import {photoStrip} from './objects/photo-strip'
 import {seo} from './objects/seo'
 import {testimonial} from './objects/testimonial'
 import {navItem, navLink} from './objects/navigation'
@@ -25,6 +29,11 @@ export const schemaTypes = [
   richText,
   gallery,
   callout,
+  sectionText,
+  splitSection,
+  teamMember,
+  teamSection,
+  photoStrip,
   seo,
   testimonial,
   navItem,

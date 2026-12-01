@@ -1,9 +1,9 @@
-import {defineField, defineType} from 'sanity'
+import {defineArrayMember, defineField, defineType} from 'sanity'
 import {DocumentIcon} from '@sanity/icons/Document'
 
 /**
  * Standard pages: services, Biouhel, Kontakt.
- * The body is flexible rich text; dedicated sections can be added when the pages are migrated.
+ * A page is a list of sections, top to bottom: text + photo halves, team contacts and photo strips.
  */
 export const page = defineType({
   name: 'page',
@@ -32,21 +32,21 @@ export const page = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
-      name: 'heroImage',
-      title: 'Hlavní fotka',
-      type: 'accessibleImage',
+      name: 'sections',
+      title: 'Sekce stránky',
+      description: 'Bloky stránky shora dolů. Pořadí změníte přetažením.',
+      type: 'array',
       group: 'content',
-    }),
-    defineField({
-      name: 'body',
-      title: 'Obsah stránky',
-      type: 'richText',
-      group: 'content',
+      of: [
+        defineArrayMember({type: 'splitSection'}),
+        defineArrayMember({type: 'teamSection'}),
+        defineArrayMember({type: 'photoStrip'}),
+      ],
     }),
     defineField({name: 'seo', type: 'seo', group: 'seo'}),
   ],
   preview: {
-    select: {title: 'title', slug: 'slug.current', media: 'heroImage'},
+    select: {title: 'title', slug: 'slug.current', media: 'sections.0.image'},
     prepare: ({title, slug, media}) => ({title, subtitle: slug ? `/${slug}` : undefined, media}),
   },
 })

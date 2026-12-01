@@ -86,6 +86,50 @@ export interface HomePage {
   seo?: Seo;
 }
 
+export interface SplitSection {
+  _type: 'splitSection';
+  _key: string;
+  heading?: string;
+  subheading?: string;
+  headingAlign?: 'center' | 'left';
+  headingColor?: string;
+  text?: PortableTextBlock[];
+  icon?: SanityImage;
+  iconPosition?: 'top' | 'bottom';
+  iconWidth?: number;
+  textBackground?: string;
+  mediaType?: 'image' | 'video';
+  image?: SanityImage;
+  imageStyle?: 'framed' | 'fill';
+  videoUrl?: string;
+  mediaBackground?: string;
+  mediaSide?: 'left' | 'right';
+}
+
+export interface TeamSection {
+  _type: 'teamSection';
+  _key: string;
+  heading?: string;
+  showPhone?: boolean;
+  members: { _key: string; photo?: SanityImage; name: string; roles?: string; phone?: string; email?: string }[];
+  icon?: SanityImage;
+}
+
+export interface PhotoStrip {
+  _type: 'photoStrip';
+  _key: string;
+  images: SanityImage[];
+}
+
+export type PageSection = SplitSection | TeamSection | PhotoStrip;
+
+export interface Page {
+  title: string;
+  slug: string;
+  sections: PageSection[];
+  seo?: Seo;
+}
+
 export interface Article {
   title: string;
   slug: string;
@@ -205,6 +249,28 @@ export async function getHomePage() {
       .filter((a) => a?.slug)
       .map(({ slug, ...a }) => ({ ...a, href: hrefFor({ _type: 'article', slug })! })),
   } satisfies HomePage;
+}
+
+export function getPages() {
+  return client.fetch<Page[]>(
+    /* groq */ `*[_type == "page" && defined(slug.current)]{
+      title, "slug": slug.current,
+      "sections": coalesce(sections[]{
+        _type, _key,
+        _type == "splitSection" => {
+          heading, subheading, headingAlign, headingColor, text,
+          "icon": icon${image}, iconPosition, iconWidth, textBackground,
+          mediaType, "image": image${image}, imageStyle, videoUrl, mediaBackground, mediaSide
+        },
+        _type == "teamSection" => {
+          heading, showPhone, icon${image},
+          "members": coalesce(members[]{_key, "photo": photo${image}, name, roles, phone, email}, [])
+        },
+        _type == "photoStrip" => {"images": coalesce(images[]${image}, [])}
+      }, []),
+      ${seo}
+    }`,
+  );
 }
 
 export function getArticles() {

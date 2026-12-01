@@ -3,6 +3,7 @@
  *
  *   npx sanity exec scripts/import-wix.ts --with-user-token -- --dry-run   # writes scripts/.import-preview.json, uploads nothing
  *   npx sanity exec scripts/import-wix.ts --with-user-token                # uploads images, writes + publishes documents
+ *   npx sanity exec scripts/import-wix.ts --with-user-token -- --pages-only # only the standard pages (services, Biouhel, Kontakt)
  *
  * Source: the Wix scrape archive in ../../scrape (outside the repo).
  * Re-runnable: singletons use fixed IDs, pages/articles are matched by slug,
@@ -16,8 +17,11 @@ import {getCliClient} from 'sanity/cli'
 import {htmlToBlocks} from '@portabletext/block-tools'
 import {JSDOM} from 'jsdom'
 import {schemaTypes} from '../schemaTypes'
+import {buildPageSections, WIX_PAGE_IDS, type PageContext} from './wix-pages'
 
 const DRY_RUN = process.argv.includes('--dry-run')
+// re-import only the standard pages (keeps articles, homepage and settings as they are)
+const PAGES_ONLY = process.argv.includes('--pages-only')
 const SCRAPE = path.resolve(process.cwd(), '../../scrape')
 const client = getCliClient({apiVersion: '2026-11-01'})
 
@@ -25,6 +29,7 @@ const client = getCliClient({apiVersion: '2026-11-01'})
 const schema = createSchema({name: 'import', types: schemaTypes})
 const richTextType = schema.get('richText')
 const simpleTextType = schema.get('simpleText')
+const sectionTextType = schema.get('sectionText')
 
 const key = () => randomUUID().replace(/-/g, '').slice(0, 12)
 const parseHtml = (html: string) => new JSDOM(html).window.document
@@ -60,6 +65,15 @@ async function wixImage(uri: string) {
     fs.writeFileSync(local, Buffer.from(await res.arrayBuffer()))
   }
   return upload(local, uri.replace('~mv2', ''))
+}
+
+/** Local file → Sanity asset (PDFs as files, SVG/PNG as images) */
+async function uploadFile(filePath: string, kind: 'image' | 'file') {
+  if (!fs.existsSync(filePath)) throw new Error(`Missing file: ${filePath}`)
+  if (DRY_RUN) return {_id: `${kind}-DRYRUN-${path.basename(filePath)}`, url: `https://cdn.sanity.io/DRYRUN/${path.basename(filePath)}`}
+  const asset = await client.assets.upload(kind, fs.createReadStream(filePath), {filename: path.basename(filePath)})
+  uploadCount++
+  return {_id: asset._id, url: asset.url}
 }
 
 const img = async (uri: string, alt: string) => ({_type: 'accessibleImage', asset: await wixImage(uri), alt})
@@ -326,15 +340,35 @@ async function writeSingleton(doc: {_id: string; _type: string} & Record<string,
 async function main() {
   console.log(DRY_RUN ? '— DRY RUN (nothing uploaded or written)' : '— IMPORTING to', client.config().projectId, client.config().dataset)
 
-  // 1. page stubs
+  const slugByPopup = new Map(Object.entries(ARTICLES).map(([id, a]) => [id, a.slug]))
+
+  // 1. pages (services, Biouhel, Kontakt), built from sections — see wix-pages.ts
+  const pageCtx: PageContext = {
+    scrape: SCRAPE,
+    key,
+    parseHtml,
+    toBlocks: (html) => htmlToBlocks(html, sectionTextType as any, {parseHtml, keyGenerator: key}),
+    wixImage,
+    uploadFile,
+    wixCrop,
+    hrefForWixPage: (id) => {
+      if (id === 'c1dmp') return '/'
+      const article = slugByPopup.get(id)
+      if (article) return `/clanky/${article}`
+      const page = Object.entries(WIX_PAGE_IDS).find(([, wixId]) => wixId === id)?.[0]
+      return page ? `/${page}` : undefined
+    },
+  }
   const pageIds: Record<string, string> = {}
   for (const p of PAGES) {
-    pageIds[p.key] = await upsertBySlug('page', p.slug, {title: p.title, slug: {_type: 'slug', current: p.slug}})
+    const sections = await buildPageSections(pageCtx, p.slug)
+    pageIds[p.key] = await upsertBySlug('page', p.slug, {title: p.title, slug: {_type: 'slug', current: p.slug}, sections})
+    console.log(`page ${p.slug}: ${sections.map((s) => s._type.replace('Section', '') + (s.images ? `(${s.images.length})` : '')).join(', ')}`)
   }
-  console.log(`pages: ${PAGES.length}`)
+
+  if (PAGES_ONLY) return finish()
 
   // 2. articles
-  const slugByPopup = new Map(Object.entries(ARTICLES).map(([id, a]) => [id, a.slug]))
   const articleIds: Record<string, string> = {}
   for (const popupId of Object.keys(ARTICLES)) {
     const {doc, stats} = await buildArticle(popupId, slugByPopup)
@@ -460,6 +494,10 @@ async function main() {
   console.log('siteSettings')
 
 
+  finish()
+}
+
+function finish() {
   console.log(`images ${DRY_RUN ? 'to upload' : 'uploaded'}: ${uploadCount}`)
   if (DRY_RUN) {
     const out = path.join(process.cwd(), 'scripts/.import-preview.json')

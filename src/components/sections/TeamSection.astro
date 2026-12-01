@@ -1,0 +1,145 @@
+---
+import SanityImage from '../ui/SanityImage.astro';
+import { getSiteSettings, telHref, type TeamSection } from '../../lib/sanity';
+
+interface Props {
+  section: TeamSection;
+  isFirst?: boolean;
+}
+
+const { section: s, isFirst = false } = Astro.props;
+const { phone } = await getSiteSettings();
+const Heading = isFirst ? 'h1' : 'h2';
+---
+
+<section class="team container">
+  {s.heading && <Heading class="team__heading">{s.heading}</Heading>}
+  {s.showPhone && <a class="team__phone" href={telHref(phone)}>{phone}</a>}
+
+  <ul class="team__members">
+    {
+      s.members.map((m) => (
+        <li class="member">
+          {m.photo && <SanityImage class="member__photo" image={m.photo} aspect={1} widths={[176, 352]} sizes="176px" />}
+          <h2 class="member__name">{m.name}</h2>
+          {m.roles && (
+            <p class="member__roles">
+              {m.roles.split('\n').map((line, i) => (
+                <Fragment>
+                  {i > 0 && <br />}
+                  {line}
+                </Fragment>
+              ))}
+            </p>
+          )}
+          <p class="member__contact">
+            {m.phone && <a href={telHref(m.phone)}>{m.phone}</a>}
+            {m.email && <a href={`mailto:${m.email}`}>{m.email}</a>}
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+
+  {s.icon && <SanityImage class="team__icon" image={s.icon} widths={[37, 74]} sizes="37px" />}
+</section>
+
+<style>
+  .team {
+    padding: 64px 0 40px;
+    text-align: center;
+  }
+
+  .team__heading {
+    color: var(--c-charcoal);
+    font-size: 25px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .team__phone {
+    display: inline-block;
+    margin-top: 18px;
+    color: #62625f;
+    font-size: 20px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .team__phone:hover {
+    color: var(--c-sage-dark);
+  }
+
+  .team__members {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 311px));
+    justify-content: center;
+    column-gap: 180px;
+    row-gap: 56px;
+    margin-top: 72px;
+    list-style: none;
+    padding: 0;
+  }
+
+  .member__photo {
+    width: 176px;
+    height: 176px;
+    margin: 0 auto;
+    border-radius: 50%;
+    object-fit: cover;
+    filter: grayscale(1); /* the Wix design shows the team in black and white */
+  }
+
+  .member__name {
+    margin-top: 40px;
+    color: var(--c-charcoal);
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .member__roles {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .member__contact {
+    display: grid;
+    margin-top: 20px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .member__contact a {
+    text-decoration: none;
+  }
+
+  .member__contact a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--c-lime);
+  }
+
+  .team__icon {
+    width: 37px;
+    height: auto;
+    margin: 56px auto 0;
+  }
+
+  @media (max-width: 767px) {
+    .team {
+      padding: 40px 0 32px;
+    }
+
+    .team__heading {
+      font-size: 22px;
+    }
+
+    .team__members {
+      margin-top: 48px;
+    }
+
+    .member__name {
+      margin-top: 24px;
+    }
+  }
+</style>
