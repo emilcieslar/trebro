@@ -23,5 +23,6 @@
   "devDependencies": {
     "@portabletext/types": "4.0.3",
     "cf": "1.0.0-rc.6"
-  }
+  },
+  "packageManager": "npm@11.6.1"
 }
