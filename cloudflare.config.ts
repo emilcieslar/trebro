@@ -13,6 +13,13 @@ export default defineConfig({
       // unknown URLs get dist/404.html with a 404 status
       notFoundHandling: '404-page',
     },
+    // Custom Domains: Cloudflare creates the DNS records and certificates.
+    // www is canonical; a zone redirect rule sends trebro.cz/* to https://www.trebro.cz/* (301).
+    domains: ['www.trebro.cz', 'trebro.cz'],
+    // No duplicate production copy on trebro.<subdomain>.workers.dev …
+    workersDev: false,
+    // … but keep per-version/branch Preview URLs for Workers Builds previews.
+    previewUrls: true,
     observability: { enabled: true },
   },
 });
