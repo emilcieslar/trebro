@@ -42,9 +42,18 @@ npm run deploy    # → https://trebro.sanity.studio
 | `studio/scripts/import-wix.ts` | One-off importer of the Wix content (re-runnable; `--pages-only` for the standard pages) |
 | `studio/scripts/wix-pages.ts` | Section-by-section definitions of the Wix pages used by the importer |
 | `studio/scripts/deploy-webhook.ts` | Creates the Sanity webhook that rebuilds the site |
-| `cloudflare.config.ts` | Worker config: assets only, URL handling, 404 page |
+| `cloudflare.config.ts` | Worker config: assets only, URL handling, 404 page, custom domains |
 
 URLs mirror the old Wix ones (`/kontakt`, `/biouhel`, …) with no trailing slash, using `build.format: 'file'` and `htmlHandling: 'drop-trailing-slash'`.
+
+## Domain and DNS
+
+The site is served at **https://www.trebro.cz**. DNS for `trebro.cz` is hosted on Cloudflare: the domain at WEDOS uses the `ingrid` and `vin.ns.cloudflare.com` nameservers.
+
+- `www.trebro.cz` and `trebro.cz` are Worker **Custom Domains**, listed under `domains` in `cloudflare.config.ts`. Cloudflare manages their DNS records and certificates. Every production deploy applies this list, so keep it on `main`.
+- A zone **redirect rule** (Rules → Redirect Rules) sends `trebro.cz/*` to `https://www.trebro.cz/*` with a 301.
+- **E-mail stays at WEDOS.** The MX, `smtp`/`imap`/`pop3`, DKIM (`key1`/`key2.wedos-dkim._domainkey`) and wildcard `*` records point to the WEDOS NoLimit hosting. Keep them DNS only (not proxied).
+- `workersDev` is off, so there is no duplicate copy of the site on workers.dev. `previewUrls` stays on for branch previews.
 
 ## Deploy
 
